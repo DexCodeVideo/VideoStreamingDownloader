@@ -301,6 +301,7 @@
     <Content Include="Resources\CDMs\1668035862.wvd">
       <CopyToOutputDirectory>Always</CopyToOutputDirectory>
     </Content>
+    <None Include="Releases\ReleaseV4.1.zip" />
     <None Include="Resources\load.gif" />
     <None Include="Resources\5994710.png" />
     <Content Include="Resources\download_arrow_14460.ico" />
