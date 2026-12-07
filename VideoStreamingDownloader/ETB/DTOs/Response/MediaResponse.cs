@@ -9,6 +9,7 @@ namespace VideoStreamingDownloader.ETB.DTOs.Response
         public string Slug { get; set; }
         public int Duration { get; set; }
         public Manifests Manifests { get; set; }
+        public string Description { get; set; }
     }
 
     internal class Manifests : List<Manifest> { }

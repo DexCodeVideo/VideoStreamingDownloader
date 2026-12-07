@@ -3,7 +3,6 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
 using System.Xml.Linq;
-using VideoStreamingDownloader.Common;
 using VideoStreamingDownloader.Common.Downloads;
 using VideoStreamingDownloader.RTVE.DTOs.Response;
 using VideoStreamingDownloader.RTVE.Media;
@@ -19,10 +18,14 @@ namespace VideoStreamingDownloader.RTVE
 
         internal int _id;
         private int _mediaType = MediaTypeCodes.None;
+        private Common.Utils.Http _http;
 
-        internal RTVEService() { }
+        internal RTVEService()
+        {
+            _http = new Common.Utils.Http();
+        }
 
-        internal RTVEService(int id)
+        internal RTVEService(int id) : this()
         {
             _id = id;
             _mediaType = MediaTypeCodes.Single;
@@ -89,21 +92,21 @@ namespace VideoStreamingDownloader.RTVE
 
         private async Task<string> GetWidevineUrl(int episodeCode)
         {
-            TokenResponse response = await HttpUtils.GetRequestDeserializedResponse<TokenResponse>(string.Format(TokenUrl, episodeCode));
+            TokenResponse response = await _http.Get(string.Format(TokenUrl, episodeCode)).DeserializeAsync<TokenResponse>();
             return response.WidevineUrl;
         }
 
         private async Task<MediaResponse> GetMediaResponse(int episodeCode)
         {
             string url = string.Format(InfoUrl, episodeCode);
-            return await HttpUtils.GetRequestDeserializedResponse<MediaResponse>(url);
+            return await _http.Get(url).DeserializeAsync<MediaResponse>();
         }
 
         private async Task<(Tracks.Video, Tracks.Audio, Tracks.Subtitle)> GetTracks(int code)
         {
             string mpdLink = string.Format(MpdUrl, code);
 
-            string mpdFile = await HttpUtils.GetRequestStringResponse(mpdLink);
+            string mpdFile = await _http.Get(mpdLink).ExecuteAsStringAsync();
 
             XDocument doc = XDocument.Parse(mpdFile);
 

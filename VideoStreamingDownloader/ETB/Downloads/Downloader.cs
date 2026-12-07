@@ -42,11 +42,12 @@ namespace VideoStreamingDownloader.ETB.Downloads
 
             try
             {
-                var (video, audios, subtitles) = await GetMediaOptions();
+                var (video, audios, subtitles, fileInfo) = await GetMediaOptions();
+                var dKey = await GetDecryptionKey(video.Pssh);
                 var results = await DownloadTracks(video, audios, subtitles, folder);
-                var dKey = await GetDecryptionKey(video);
                 await DecryptResults(results, dKey);
-                await MergeFile(results, filename);
+                results.Add(new Result<Metadata.Base>(new Metadata.File(fileInfo.Title, fileInfo.Description), filename));
+                await MergeFile(results);
             }
             catch (Exception ex)
             {
@@ -60,11 +61,11 @@ namespace VideoStreamingDownloader.ETB.Downloads
             }
         }
 
-        private async Task<string> GetDecryptionKey(Track.Video video)
+        private async Task<string> GetDecryptionKey(string pssh)
         {
             Status.SetMessage(Resources.Translations.Strings.Getting_key);
             LogInformation("Obtaining decryption key started");
-            string key = await _ETBService.GetDecryptionKey(video);
+            string key = await _ETBService.GetDecryptionKey(pssh);
             LogInformation("Obtaining decryptiont key completed");
             Status.Itereate();
             return key;
@@ -74,39 +75,39 @@ namespace VideoStreamingDownloader.ETB.Downloads
         {
             Status.SetMessage(Resources.Translations.Strings.Decripting);
             LogInformation("Results decryption started");
-            var resultsToDecrypt = results.Where(result => result.Metadata.GetType() != typeof(SubtitleMetada));
+            var resultsToDecrypt = results.Where(result => result.Metadata.GetType() != typeof(Metadata.Subtitle));
             await Task.WhenAll(resultsToDecrypt.Select(result => Utils.DecryptFile(result.Path, decryptKey)));
             Status.Itereate();
             LogInformation("Results decryption completed");
         }
 
-        private async Task MergeFile(Results results, string filename)
+        private async Task MergeFile(Results results)
         {
             Status.SetMessage(Resources.Translations.Strings.Merging_files);
             LogInformation("Merging started");
-            await Utils.MergeFile(results, filename);
+            await Utils.MergeFile(results);
             LogInformation("Merging completed");
         }
 
-        internal async Task<Result<IMetadata>> VideoDownloadTask(Track.Video video, string baseDownloadPath)
+        internal async Task<Result<Metadata.Base>> VideoDownloadTask(Track.Video video, string baseDownloadPath)
         {
             var path = await DownloadParts(video.Urls, baseDownloadPath);
-            return new Result<IMetadata>(new VideoMetada(), path);
+            return new Result<Metadata.Base>(new Metadata.Video(), path);
         }
 
-        internal async Task<Result<IMetadata>> AudioDownloadTask(Track.Audio audio, string baseDownloadPath, bool showProgress)
+        internal async Task<Result<Metadata.Base>> AudioDownloadTask(Track.Audio audio, string baseDownloadPath, bool showProgress)
         {
             string path = await DownloadParts(audio.Urls, baseDownloadPath, showProgress);
-            return new Result<IMetadata>(new AudioMetada(audio.Language.IsoCode), path);
+            return new Result<Metadata.Base>(new Metadata.Audio(audio.Language.IsoCode), path);
         }
 
-        internal async Task<Result<IMetadata>> SubtitleDownloadTask(Track.Subtitle subtitle, string baseDownloadPath)
+        internal async Task<Result<Metadata.Base>> SubtitleDownloadTask(Track.Subtitle subtitle, string baseDownloadPath)
         {
             string path = await DirectDownload(subtitle.DirectLink, baseDownloadPath, false);
-            return new Result<IMetadata>(new SubtitleMetada(subtitle.Language.IsoCode), path);
+            return new Result<Metadata.Base>(new Metadata.Subtitle(subtitle.Language.IsoCode), path);
         }
 
-        private async Task<(Track.Video, Tracks.Audio, Tracks.Subtitle)> GetMediaOptions()
+        private async Task<(Track.Video, Tracks.Audio, Tracks.Subtitle, Media.FileInfo)> GetMediaOptions()
         {
             Status.SetMessage(Resources.Translations.Strings.Getting_media);
             LogInformation("Obtaining media options");
@@ -119,7 +120,7 @@ namespace VideoStreamingDownloader.ETB.Downloads
 
             LogInformation("Obtaining media options completed");
             Status.Itereate();
-            return (video, audios, subtitles);
+            return (video, audios, subtitles, options.FileInfos.First());
         }
 
         internal async Task<Results> DownloadTracks(Track.Video video, Tracks.Audio audios, Tracks.Subtitle subtitles, string tempFolder)
@@ -127,7 +128,7 @@ namespace VideoStreamingDownloader.ETB.Downloads
             Status.SetMessage(Resources.Translations.Strings.Downloading);
             LogInformation("Download started");
 
-            List<Task<Result<IMetadata>>> downloadTasks = new List<Task<Result<IMetadata>>>();
+            List<Task<Result<Metadata.Base>>> downloadTasks = new List<Task<Result<Metadata.Base>>>();
 
             bool ShowAudioProgress = !video.HasVideo;
 

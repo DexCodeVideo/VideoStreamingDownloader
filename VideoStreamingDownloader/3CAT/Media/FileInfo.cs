@@ -72,26 +72,29 @@ namespace VideoStreamingDownloader._3CAT.Media
         public string Title { get; private set; }
         [JsonInclude]
         public int Duration { get; private set; }
-        [JsonInclude]
+        [JsonIgnore]
         public int Season { get; private set; }
-        [JsonInclude]
+        [JsonIgnore]
         public string ProgramName { get; private set; }
+        [JsonIgnore]
+        public string Description { get; private set; }
 
         [JsonConstructor]
         private FileInfo() { }
 
-        internal FileInfo(string id, string title, int duration, int season = 0, string programName = "")
+        internal FileInfo(string id, string title, int duration, int season = 0, string programName = "", string description = "")
         {
             Id = id;
             Title = title;
             Duration = duration;
             Season = season;
             ProgramName = programName;
+            Description = description;
         }
 
         internal static FileInfo Create(SingleMediaResponse mediaInfoResponse)
         {
-            return new FileInfo(mediaInfoResponse.Informacio.Id.ToString(), mediaInfoResponse.Informacio.Titol, mediaInfoResponse.Informacio.Durada.Milisegons);
+            return new FileInfo(mediaInfoResponse.Informacio.Id.ToString(), mediaInfoResponse.Informacio.Titol, mediaInfoResponse.Informacio.Durada.Milisegons, description: mediaInfoResponse.Informacio.Descripcio);
         }
     }
 }

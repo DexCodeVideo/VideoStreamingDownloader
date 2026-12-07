@@ -190,6 +190,16 @@ namespace VideoStreamingDownloader.Common.Downloads
             }
         }
 
+        private void UpdateFailedDownloadProgress(string id, Status status)
+        {
+            DataRow row = DisplayTable.Rows.Find(id);
+
+            if (row != null && row["State"].Equals(Item.States.Error) && !row["StateMessage"].Equals(status.Message))
+            {
+                row["StateMessage"] = status.Message;
+            }
+        }
+
         private void UpdateState(string id, int state)
         {
             DataRow row = DisplayTable.Rows.Find(id);
@@ -218,6 +228,11 @@ namespace VideoStreamingDownloader.Common.Downloads
                 if (DisplayItems.Contains(download.FileId))
                     UpdateDownloadProgress(download.FileId, download.Status);
             }
+            foreach (var download in Program.DownloadManager.FailedDownloads)
+            {
+                if (DisplayItems.Contains(download.FileId))
+                    UpdateFailedDownloadProgress(download.FileId, download.Status);
+            }
         }
 
         private void LoadDownloadItems()
@@ -242,7 +257,7 @@ namespace VideoStreamingDownloader.Common.Downloads
         {
             while (true)
             {
-                await Task.Delay(1000);
+                await Task.Delay(200);
                 UpdatePage();
             }
         }

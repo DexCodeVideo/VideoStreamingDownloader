@@ -40,7 +40,7 @@
             this.AddToDownloadButton = new System.Windows.Forms.Button();
             this.LoadImage = new System.Windows.Forms.PictureBox();
             this.folderBrowserDialog1 = new System.Windows.Forms.FolderBrowserDialog();
-            this.Select = new System.Windows.Forms.Button();
+            this.SelectButton = new System.Windows.Forms.Button();
             this.groupBox1.SuspendLayout();
             this.tableLayoutPanel1.SuspendLayout();
             ((System.ComponentModel.ISupportInitialize)(this.LoadImage)).BeginInit();
@@ -177,23 +177,23 @@
             // 
             // Select
             // 
-            this.Select.Anchor = ((System.Windows.Forms.AnchorStyles)((System.Windows.Forms.AnchorStyles.Bottom | System.Windows.Forms.AnchorStyles.Right)));
-            this.Select.Enabled = false;
-            this.Select.Font = new System.Drawing.Font("Microsoft Sans Serif", 15F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, ((byte)(0)));
-            this.Select.Location = new System.Drawing.Point(735, 419);
-            this.Select.Name = "Select";
-            this.Select.Size = new System.Drawing.Size(400, 45);
-            this.Select.TabIndex = 14;
-            this.Select.Text = "Select";
-            this.Select.UseVisualStyleBackColor = true;
-            this.Select.Click += new System.EventHandler(this.Select_Click);
+            this.SelectButton.Anchor = ((System.Windows.Forms.AnchorStyles)((System.Windows.Forms.AnchorStyles.Bottom | System.Windows.Forms.AnchorStyles.Right)));
+            this.SelectButton.Enabled = false;
+            this.SelectButton.Font = new System.Drawing.Font("Microsoft Sans Serif", 15F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, ((byte)(0)));
+            this.SelectButton.Location = new System.Drawing.Point(735, 419);
+            this.SelectButton.Name = "Select";
+            this.SelectButton.Size = new System.Drawing.Size(400, 45);
+            this.SelectButton.TabIndex = 14;
+            this.SelectButton.Text = "Select";
+            this.SelectButton.UseVisualStyleBackColor = true;
+            this.SelectButton.Click += new System.EventHandler(this.Select_Click);
             // 
             // Main
             // 
             this.AutoScaleDimensions = new System.Drawing.SizeF(120F, 120F);
             this.AutoScaleMode = System.Windows.Forms.AutoScaleMode.Dpi;
             this.ClientSize = new System.Drawing.Size(1147, 527);
-            this.Controls.Add(this.Select);
+            this.Controls.Add(this.SelectButton);
             this.Controls.Add(this.LoadImage);
             this.Controls.Add(this.AddToDownloadButton);
             this.Controls.Add(this.Title);
@@ -224,6 +224,6 @@
         private System.Windows.Forms.Button AddToDownloadButton;
         private System.Windows.Forms.PictureBox LoadImage;
         private System.Windows.Forms.FolderBrowserDialog folderBrowserDialog1;
-        private System.Windows.Forms.Button Select;
+        private System.Windows.Forms.Button SelectButton;
     }
 }

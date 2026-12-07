@@ -29,7 +29,7 @@ namespace VideoStreamingDownloader._3CAT
             AudioLabel.Text = Resources.Translations.Strings.Audio;
             SubsLabel.Text = Resources.Translations.Strings.Subtitles;
             AddToDownloadButton.Text = Resources.Translations.Strings.AddToDownloads;
-            Select.Text = Resources.Translations.Strings.Select_files;
+            SelectButton.Text = Resources.Translations.Strings.Select_files;
         }
 
         private void LoadOptions(Media.Options mediaOptions)
@@ -55,12 +55,12 @@ namespace VideoStreamingDownloader._3CAT
         {
             _mediaOptions = await _3CatService.GetMediaOptions();
             InitializeEpisodeSelector(_mediaOptions.FileInfos);
-            Select.Enabled = _mediaOptions.FileInfos.Count > 1;
+            SelectButton.Enabled = _mediaOptions.FileInfos.Count > 1;
 
             if (_mediaOptions.FileInfos.Count > 1)
             {
                 Title.Text = $"3CAT: {_mediaOptions.FileInfos.Last().ProgramName} ({_mediaOptions.FileInfos.Count})";
-                Select.Text = $"{Resources.Translations.Strings.Selected} ({_episodeSelector.CheckedIds.Count})";
+                SelectButton.Text = $"{Resources.Translations.Strings.Selected} ({_episodeSelector.CheckedIds.Count})";
             }
             else
                 Title.Text = $"3CAT: {_mediaOptions.FileInfos.First().Title}";
@@ -152,14 +152,14 @@ namespace VideoStreamingDownloader._3CAT
 
         private bool GetDownloadPath()
         {
-            folderBrowserDialog1.SelectedPath = Program.UserSettings.DefaultDownloadPath;
+            folderBrowserDialog1.SelectedPath = Program.User.Settings.DefaultDownloadPath;
             return folderBrowserDialog1.ShowDialog() == DialogResult.OK;
         }
 
         private void Download_Click(object sender, System.EventArgs e)
         {
             AddToDownloadButton.Enabled = false;
-            Select.Enabled = false;
+            SelectButton.Enabled = false;
 
             var items = GetDownloadItems3CAT();
 
@@ -175,7 +175,7 @@ namespace VideoStreamingDownloader._3CAT
             }
 
             AddToDownloadButton.Enabled = true;
-            Select.Enabled = true;
+            SelectButton.Enabled = true;
         }
 
 
@@ -185,7 +185,7 @@ namespace VideoStreamingDownloader._3CAT
         {
             if (DialogResult.OK == _episodeSelector.ShowDialog(this))
             {
-                Select.Text = $"{Resources.Translations.Strings.Selected} ({_episodeSelector.CheckedIds.Count})";
+                SelectButton.Text = $"{Resources.Translations.Strings.Selected} ({_episodeSelector.CheckedIds.Count})";
             }
         }
     }

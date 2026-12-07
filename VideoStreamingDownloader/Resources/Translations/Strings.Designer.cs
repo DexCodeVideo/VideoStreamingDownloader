@@ -19,7 +19,7 @@ namespace VideoStreamingDownloader.Resources.Translations {
     // a través de una herramienta como ResGen o Visual Studio.
     // Para agregar o quitar un miembro, edite el archivo .ResX y, a continuación, vuelva a ejecutar ResGen
     // con la opción /str o recompile su proyecto de VS.
-    [global::System.CodeDom.Compiler.GeneratedCodeAttribute("System.Resources.Tools.StronglyTypedResourceBuilder", "17.0.0.0")]
+    [global::System.CodeDom.Compiler.GeneratedCodeAttribute("System.Resources.Tools.StronglyTypedResourceBuilder", "18.0.0.0")]
     [global::System.Diagnostics.DebuggerNonUserCodeAttribute()]
     [global::System.Runtime.CompilerServices.CompilerGeneratedAttribute()]
     internal class Strings {
@@ -66,6 +66,15 @@ namespace VideoStreamingDownloader.Resources.Translations {
         internal static string AddToDownloads {
             get {
                 return ResourceManager.GetString("AddToDownloads", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Busca una cadena traducida similar a Add txt description.
+        /// </summary>
+        internal static string AddTxtDescription {
+            get {
+                return ResourceManager.GetString("AddTxtDescription", resourceCulture);
             }
         }
         
@@ -120,6 +129,15 @@ namespace VideoStreamingDownloader.Resources.Translations {
         internal static string Decripting {
             get {
                 return ResourceManager.GetString("Decripting", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Busca una cadena traducida similar a German.
+        /// </summary>
+        internal static string deu {
+            get {
+                return ResourceManager.GetString("deu", resourceCulture);
             }
         }
         
@@ -223,6 +241,15 @@ namespace VideoStreamingDownloader.Resources.Translations {
         }
         
         /// <summary>
+        ///   Busca una cadena traducida similar a Italian.
+        /// </summary>
+        internal static string ita {
+            get {
+                return ResourceManager.GetString("ita", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Busca una cadena traducida similar a Language.
         /// </summary>
         internal static string Language {
@@ -268,11 +295,29 @@ namespace VideoStreamingDownloader.Resources.Translations {
         }
         
         /// <summary>
+        ///   Busca una cadena traducida similar a Password.
+        /// </summary>
+        internal static string Password {
+            get {
+                return ResourceManager.GetString("Password", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Busca una cadena traducida similar a Pending.
         /// </summary>
         internal static string Pending {
             get {
                 return ResourceManager.GetString("Pending", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Busca una cadena traducida similar a Portuguese.
+        /// </summary>
+        internal static string por {
+            get {
+                return ResourceManager.GetString("por", resourceCulture);
             }
         }
         
@@ -399,6 +444,15 @@ namespace VideoStreamingDownloader.Resources.Translations {
         internal static string Unknown {
             get {
                 return ResourceManager.GetString("Unknown", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Busca una cadena traducida similar a User.
+        /// </summary>
+        internal static string User {
+            get {
+                return ResourceManager.GetString("User", resourceCulture);
             }
         }
         

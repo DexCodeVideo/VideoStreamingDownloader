@@ -14,7 +14,7 @@ namespace VideoStreamingDownloader.ETB.Media
             {
                 foreach (var episode in season.Episodes)
                 {
-                    fileInfos.Add(new FileInfo(episode.Slug, episode.Title, episode.Duration, season.Number, season.Title, multipleMediaResponse.Title));
+                    fileInfos.Add(new FileInfo(episode.Id.ToString(), episode.Slug, episode.Title, episode.Duration, season.Number, season.Title, multipleMediaResponse.Title));
                 }
             }
 
@@ -27,6 +27,8 @@ namespace VideoStreamingDownloader.ETB.Media
         [JsonInclude]
         public string Id { get; private set; }
         [JsonInclude]
+        public string Slug { get; private set; }
+        [JsonInclude]
         public string Title { get; private set; }
         [JsonInclude]
         public int Duration { get; private set; }
@@ -36,24 +38,28 @@ namespace VideoStreamingDownloader.ETB.Media
         public string SeasonDescription { get; private set; }
         [JsonIgnore]
         public string ProgramName { get; private set; }
+        [JsonIgnore]
+        public string Description { get; private set; }
 
         [JsonConstructor]
         private FileInfo() { }
 
-        internal FileInfo(string id, string title, int duration, int season = 0, string seasonDescription = "", string programName = "")
+        internal FileInfo(string id, string slug, string title, int duration, int season = 0, string seasonDescription = "", string programName = "", string description = "")
         {
             Id = id;
+            Slug = slug;
             Title = string.IsNullOrEmpty(title) ? id : title;
             Duration = duration;
             Season = season;
             SeasonDescription = seasonDescription;
             ProgramName = programName;
+            Description = description;
         }
 
         internal static FileInfo Create(MediaResponse mediaResponse)
         {
             string title = string.IsNullOrEmpty(mediaResponse.Title) ? mediaResponse.Slug : mediaResponse.Title;
-            return new FileInfo(mediaResponse.Id.ToString(), title, mediaResponse.Duration);
+            return new FileInfo(mediaResponse.Id.ToString(), mediaResponse.Slug, title, mediaResponse.Duration, description: mediaResponse.Description);
         }
     }
 }

@@ -24,5 +24,6 @@ namespace VideoStreamingDownloader.RTVE.DTOs.Response
         public string Id { get; set; }
         public string LongTitle { get; set; }
         public int Duration { get; set; }
+        public string Description { get; set; }
     }
 }

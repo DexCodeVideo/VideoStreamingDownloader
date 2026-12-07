@@ -12,7 +12,10 @@ namespace VideoStreamingDownloader.Common
             {"gl", new Language("glg") },
             {"en", new Language("eng") },
             {"fr", new Language("fra") },
-            {"es", new Language("spa") }
+            {"es", new Language("spa") },
+            {"it", new Language("ita") },
+            {"de", new Language("deu") },
+            {"pt", new Language("por") }
         };
 
         public static Language Get(string code)

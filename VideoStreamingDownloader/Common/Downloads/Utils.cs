@@ -18,7 +18,7 @@ namespace VideoStreamingDownloader.Common.Downloads
 
         internal static string GetTempFolder(string originId, string fileId)
         {
-            return $"{VideoStreamingDownloader.Program.UserSettings.TempPath}\\VideoStreamingDownloader\\{originId}\\{fileId}";
+            return $"{VideoStreamingDownloader.Program.User.Settings.TempPath}\\VideoStreamingDownloader\\{originId}\\{fileId}";
         }
 
         internal static string CreateFilename(string destinationPath, string title)
@@ -58,26 +58,41 @@ namespace VideoStreamingDownloader.Common.Downloads
             return destination;
         }
 
-        internal static async Task MergeFile(Results results, string destinationPath)
+        private static void CreateTxtDescriptionFile(string destinationPath, string description)
         {
-            string command = BuildFfmpegCommand(results, destinationPath);
+            string filename = destinationPath.Replace(".mp4", ".txt");
+            File.WriteAllText(filename, description);
+        }
 
+        internal static async Task MergeFile(Results results)
+        {
+            Result<Metadata.File> file = results.GetTypeResults<Metadata.File>().FirstOrDefault();
+            file.Metadata[Metadata.File.AKeys.Comment] = "Downloaded with VideoStreamingDownloader (https://github.com/VideoStreamingDownloader/VideoStreamingDownloader)";
+
+            string command = BuildFfmpegCommand(file, results);
             try
             {
                 await RunProcess(_ffmpegFile, command);
+                if (Program.User.Settings.AddTxtDescription && file.Metadata.TryGetValue(Metadata.File.AKeys.Description, out string description) && !string.IsNullOrEmpty(description))
+                    CreateTxtDescriptionFile(file.Path, description);
             }
             catch (Exception ex)
             {
-                File.Delete(destinationPath);
+                File.Delete(file.Path);
                 throw ex;
             }
         }
 
-        private static string BuildFfmpegCommand(Results results, string destinationPath)
+        private static string ScapeArgument(string argument)
         {
-            Result<VideoMetada> video = results.GetTypeResults<VideoMetada>().FirstOrDefault();
-            List<Result<AudioMetada>> audios = results.GetTypeResults<AudioMetada>();
-            List<Result<SubtitleMetada>> Subtitles = results.GetTypeResults<SubtitleMetada>();
+            return $"\"{argument.Replace("\"", "\\\"")}\"";
+        }
+
+        private static string BuildFfmpegCommand(Result<Metadata.File> file, Results results)
+        {
+            Result<Metadata.Video> video = results.GetTypeResults<Metadata.Video>().FirstOrDefault();
+            List<Result<Metadata.Audio>> audios = results.GetTypeResults<Metadata.Audio>();
+            List<Result<Metadata.Subtitle>> Subtitles = results.GetTypeResults<Metadata.Subtitle>();
 
             StringBuilder sb = new StringBuilder($"-hide_banner -loglevel error -y ");
 
@@ -105,6 +120,12 @@ namespace VideoStreamingDownloader.Common.Downloads
                 mapCount++;
             }
 
+            foreach (var kvp in file.Metadata)
+            {
+                if (!string.IsNullOrEmpty(kvp.Value))
+                    sb.Append($"-metadata {kvp.Key}={ScapeArgument(kvp.Value)} ");
+            }
+
             sb.Append("-c:v copy -c:a copy ");
 
             if (Subtitles.Count > 0)
@@ -118,18 +139,18 @@ namespace VideoStreamingDownloader.Common.Downloads
             int audioTrack = 0;
             foreach (var audio in audios)
             {
-                sb.Append($"-metadata:s:a:{audioTrack} language={audio.Metadata.LanguageIsoCode} ");
+                sb.Append($"-metadata:s:a:{audioTrack} language={audio.Metadata[Metadata.Audio.AKeys.LanguageISO]} ");
                 audioTrack++;
             }
 
             int subTrack = 0;
             foreach (var sub in Subtitles)
             {
-                sb.Append($"-metadata:s:s:{subTrack} language={sub.Metadata.LanguageIsoCode} ");
+                sb.Append($"-metadata:s:s:{subTrack} language={sub.Metadata[Metadata.Subtitle.AKeys.LanguageISO]} ");
                 subTrack++;
             }
 
-            sb.Append($"\"{destinationPath}\"");
+            sb.Append($"\"{file.Path}\"");
 
             return sb.ToString();
         }
@@ -142,7 +163,7 @@ namespace VideoStreamingDownloader.Common.Downloads
                 throw new Exception("Missing wvd file!");
 
             var command = $"-wvd \"{wvdFile}\" -pssh {pssh} -lic_url {url}";
-            string output =  await RunProcess(_l3KeyExtractFile, command);
+            string output = await RunProcess(_l3KeyExtractFile, command);
 
             var match = Regex.Match(output, "\"([^\"]*)\"");
             if (!match.Success || match.Groups.Count < 2)

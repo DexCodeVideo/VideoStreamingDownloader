@@ -1,9 +1,9 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Threading;
 using System.Threading.Tasks;
 using System.Xml.Linq;
-using VideoStreamingDownloader.Common;
 using VideoStreamingDownloader.Common.Downloads;
 using VideoStreamingDownloader.ETB.DTOs.Response;
 using VideoStreamingDownloader.ETB.Media;
@@ -19,10 +19,15 @@ namespace VideoStreamingDownloader.ETB
 
         internal string _id;
         private int _mediaType = MediaTypeCodes.None;
+        private Common.Utils.Http _http;
 
-        internal ETBService() { }
+        internal ETBService()
+        {
+            _mediaType = MediaTypeCodes.None;
+            _http = new Common.Utils.Http("https://etbon.eus/", new Dictionary<string, string>() { { "lang", "es" } });
+        }
 
-        internal ETBService(string id)
+        internal ETBService(string id) : this()
         {
             _id = id;
             _mediaType = MediaTypeCodes.Single;
@@ -49,10 +54,11 @@ namespace VideoStreamingDownloader.ETB
             catch { }
             try
             {
-                _id = await GetProgramId(url);
-                if (!string.IsNullOrEmpty(_id))
+                string programId = await GetProgramId(url);
+                if (!string.IsNullOrEmpty(programId))
                 {
                     _mediaType = MediaTypeCodes.Multiple;
+                    _id = programId;
                     score++;
                 }
             }
@@ -61,9 +67,10 @@ namespace VideoStreamingDownloader.ETB
             return _mediaType == MediaTypeCodes.None ? 0 : score;
         }
 
-        private async Task<bool> IsValidEpisode(string id)
+        private async Task<bool> IsValidEpisode(string slug)
         {
-            return await GetWidevineUrl(id) != string.Empty;
+            var mediaResponse = await GetMediaResponse(slug);
+            return mediaResponse?.Slug == slug;
         }
 
         private string GetId(string url)
@@ -108,37 +115,139 @@ namespace VideoStreamingDownloader.ETB
             };
         }
 
-        internal async Task<string> GetDecryptionKey(Track.Video video)
+        internal async Task<string> GetDecryptionKey(string pssh)
         {
             var widevineUrl = await GetWidevineUrl(_id);
+
             if (string.IsNullOrEmpty(widevineUrl))
-                Program.LoggerService.LogError("Token failed");
-            return await Utils.ObtainDecryptiontKey(BaseUrl + widevineUrl, video.Pssh);
+                throw new Exception("Widevine URL not found");
+
+            return await Utils.ObtainDecryptiontKey(BaseUrl + widevineUrl, pssh);
         }
 
         private async Task<string> GetWidevineUrl(string id)
         {
-            MediaResponse mediaResponse = await GetMediaResponse(id);
+            string token = await GetEtbToken();
+            MediaResponse mediaResponse = await GetMediaResponse(id, token);
+
+            if (mediaResponse?.Manifests?.Any() == false)
+            {
+                Program.User.ETB.RefreshToken("");
+                token = await GetEtbToken();
+                mediaResponse = await GetMediaResponse(id, token);
+            }
+
             return mediaResponse.Manifests.Where(x => x.DrmConfig.Type == "widevine").Select(x => x.DrmConfig.licenseAcquisitionURL).FirstOrDefault();
         }
 
-        private async Task<MediaResponse> GetMediaResponse(string id)
+        private static readonly SemaphoreSlim _etbLock = new SemaphoreSlim(1, 1);
+
+        private async Task<string> GetEtbToken()
+        {
+            if (!Program.User.ETB.IsSessionExpired())
+                return Program.User.ETB.Token;
+
+            string token = string.Empty;
+            await _etbLock.WaitAsync();
+
+            if (!Program.User.ETB.IsSessionExpired())
+                return Program.User.ETB.Token;
+
+            try
+            {
+                token = await ObtainNewToken();
+
+                if (string.IsNullOrEmpty(token))
+                    throw new Exception("Failed to obtain new token");
+
+                Program.User.ETB.RefreshToken(token);
+            }
+            finally
+            {
+                _etbLock.Release();
+            }
+
+            return token;
+        }
+
+        private async Task<string> ObtainNewToken()
+        {
+            if (string.IsNullOrEmpty(Program.User.ETB.Username) || string.IsNullOrEmpty(Program.User.ETB.Password))
+                throw new Exception("ETB Username or password not set");
+
+
+            string apiKey = await GetApiKey();
+            await LoadSessionCookies(apiKey);
+            string tempToken = await FirstLogin(apiKey);
+            return await SecondLogin(apiKey, tempToken);
+
+        }
+
+        private async Task LoadSessionCookies(string apiKey)
+        {
+            string url = $"https://login.nireitb.eitb.eus/accounts.webSdkBootstrap?apiKey={apiKey}";
+            _ = await _http.Get(url).ExecuteAsStringAsync();
+        }
+
+        private async Task<string> GetApiKey()
+        {
+            var response = await _http.Get("https://etbon.eus/api/v1/application").DeserializeAsync<ApplicationResponse>();
+
+            if (string.IsNullOrEmpty(response?.Sso_api_key))
+                throw new Exception("API key not found in the response");
+
+            return response.Sso_api_key;
+        }
+
+        private async Task<string> FirstLogin(string apiKey)
+        {
+            var formData = new Dictionary<string, string>
+            {
+                { "loginID", Program.User.ETB.Username },
+                { "password", Program.User.ETB.Password },
+                { "authMode", "cookie" },
+                { "loginMode", "standard" },
+                { "sessionExpiration", "31536000" },
+                { "targetEnv", "jssdk" },
+                { "APIKey", apiKey }
+            };
+
+            var response = await _http.Post("https://login.nireitb.eitb.eus/accounts.login").WithFromData(formData).DeserializeAsync<FirstLoginResponse>();
+            return response.SessionInfo.Login_token;
+        }
+
+        private async Task<string> SecondLogin(string apiKey, string tempToken)
+        {
+            var formData = new Dictionary<string, string>
+            {
+                { "login_token", tempToken },
+                { "authMode", "Cookie" },
+                { "APIKey", apiKey },
+                { "expiration", "15552000" },
+                { "fields", "emails, profile, locale, verifiedTimestamp, data.addresses, data.externalIdCloud" }
+            };
+
+            var response = await _http.Post("https://login.nireitb.eitb.eus/accounts.getJWT").WithFromData(formData).DeserializeAsync<SecondLoginResponse>();
+            return response.Id_token;
+        }
+
+        private async Task<MediaResponse> GetMediaResponse(string id, string token = "")
         {
             string url = string.Format(InfoUrl, id);
-            return await HttpUtils.GetRequestDeserializedResponse<MediaResponse>(url, new Dictionary<string, string> { { "lang", "es" } });
+            return await _http.Get(url).WithCookie("token", token).DeserializeAsync<MediaResponse>();
         }
 
         private async Task<MultipleMediaResponse> GetMultipleMediaResponse(string id)
         {
             string url = string.Format(MultipleInfoUrl, id);
-            return await HttpUtils.GetRequestDeserializedResponse<MultipleMediaResponse>(url, new Dictionary<string, string> { { "lang", "es" } });
+            return await _http.Get(url).DeserializeAsync<MultipleMediaResponse>();
         }
 
         private async Task<(Tracks.Video, Tracks.Audio, Tracks.Subtitle)> GetTracks(string id)
         {
-            string mpdLink = string.Format(MpdUrl, id);
+            string url = string.Format(MpdUrl, id);
 
-            string mpdFile = await HttpUtils.GetRequestStringResponse(mpdLink);
+            string mpdFile = await _http.Get(url).ExecuteAsStringAsync();
 
             XDocument doc = XDocument.Parse(mpdFile);
 

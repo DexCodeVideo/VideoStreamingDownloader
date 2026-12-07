@@ -56,8 +56,8 @@ namespace VideoStreamingDownloader.ETB
             if (_mediaOptions.FileInfos.Count > 1)
             {
                 Title.Text = $"ETB: {_mediaOptions.FileInfos.Last().ProgramName} ({_mediaOptions.FileInfos.Count})";
-                Select.Text = $"{Resources.Translations.Strings.Selected} ({_episodeSelector.CheckedIds.Count})";
-                Select.Enabled = true;
+                SelectButton.Text = $"{Resources.Translations.Strings.Selected} ({_episodeSelector.CheckedIds.Count})";
+                SelectButton.Enabled = true;
             }
             else
             {
@@ -150,14 +150,14 @@ namespace VideoStreamingDownloader.ETB
 
         private bool GetDownloadPath()
         {
-            folderBrowserDialog1.SelectedPath = Program.UserSettings.DefaultDownloadPath;
+            folderBrowserDialog1.SelectedPath = Program.User.Settings.DefaultDownloadPath;
             return folderBrowserDialog1.ShowDialog() == DialogResult.OK;
         }
 
         private void Download_Click(object sender, System.EventArgs e)
         {
             AddToDownloadButton.Enabled = false;
-            Select.Enabled = false;
+            SelectButton.Enabled = false;
 
             var items = GetDownloadItems();
 
@@ -173,7 +173,7 @@ namespace VideoStreamingDownloader.ETB
             }
 
             AddToDownloadButton.Enabled = true;
-            Select.Enabled = true;
+            SelectButton.Enabled = true;
         }
 
 
@@ -183,7 +183,7 @@ namespace VideoStreamingDownloader.ETB
         {
             if (DialogResult.OK == _episodeSelector.ShowDialog(this))
             {
-                Select.Text = $"{Resources.Translations.Strings.Selected} ({_episodeSelector.CheckedIds.Count})";
+                SelectButton.Text = $"{Resources.Translations.Strings.Selected} ({_episodeSelector.CheckedIds.Count})";
             }
         }
     }

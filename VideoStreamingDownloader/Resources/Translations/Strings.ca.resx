@@ -234,4 +234,22 @@
   <data name="Select_All" xml:space="preserve">
     <value>Selecciona-ho tot</value>
   </data>
+  <data name="ita" xml:space="preserve">
+    <value>Itàlia</value>
+  </data>
+  <data name="deu" xml:space="preserve">
+    <value>Alemany</value>
+  </data>
+  <data name="por" xml:space="preserve">
+    <value>Portuguès</value>
+  </data>
+  <data name="AddTxtDescription" xml:space="preserve">
+    <value>Afegeix descripció txt</value>
+  </data>
+  <data name="User" xml:space="preserve">
+    <value>Usuari</value>
+  </data>
+  <data name="Password" xml:space="preserve">
+    <value>Contrasenya</value>
+  </data>
 </root>

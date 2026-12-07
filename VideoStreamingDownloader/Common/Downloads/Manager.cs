@@ -3,24 +3,30 @@ using System.Collections.Generic;
 using System.Data;
 using System.IO;
 using System.Linq;
-using System.Text.Json;
+using System.Text.Json.Serialization;
 using System.Threading;
 using System.Threading.Tasks;
+using VideoStreamingDownloader.Common.Utils;
 
 namespace VideoStreamingDownloader.Common.Downloads
 {
     internal class Data
     {
-        public Items DownloadItems { get; set; } = new Items();
-        public List<Item> ItemsHistoric { get; set; } = new List<Item>();
+        [JsonInclude]
+        public Items DownloadItems { get; private set; } = new Items();
+        [JsonInclude]
+        public List<Item> ItemsHistoric { get; private set; } = new List<Item>();
     }
 
     internal class Manager
     {
-        private static readonly string _downloaderFile = Path.Combine(Program.UserDataDirectory, "Downloader.json");
+        static JsonFileManager<Manager> _jsonFileManager = new JsonFileManager<Manager>(Path.Combine(Program.UserDataDirectory, "Downloader.json"));
+
         internal IndexedConcurrentQueue DownloadsQueue { get; private set; } = new IndexedConcurrentQueue();
         internal List<Downloader> ActiveDownloads { get; private set; } = new List<Downloader>();
-        internal Data DownloadData { get; set; } = new Data();
+        internal List<Downloader> FailedDownloads { get; private set; } = new List<Downloader>();
+        [JsonInclude]
+        internal Data DownloadData { get; private set; } = new Data();
 
         internal bool HaveDownloadsPending => DownloadData.DownloadItems.Any(x => x.Value.State == 0);
         internal bool DownloadEnable => HaveDownloadsPending && !IsDownloading;
@@ -31,30 +37,7 @@ namespace VideoStreamingDownloader.Common.Downloads
 
         internal static Manager Get()
         {
-            if (!File.Exists(_downloaderFile))
-                return new Manager();
-
-            try
-            {
-                string data = File.ReadAllText(_downloaderFile);
-                return Get(JsonSerializer.Deserialize<Data>(data, new JsonSerializerOptions
-                {
-                    PropertyNameCaseInsensitive = true
-                }));
-            }
-            catch (Exception ex)
-            {
-                Program.LoggerService.LogError("DownloadManger parser failed", ex);
-                return new Manager();
-            }
-        }
-
-        internal static Manager Get(Data downloadData)
-        {
-            return new Manager()
-            {
-                DownloadData = downloadData
-            };
+            return _jsonFileManager.Load();
         }
 
         internal void BatchAdd(IEnumerable<Item> downloadItem)
@@ -86,14 +69,7 @@ namespace VideoStreamingDownloader.Common.Downloads
         {
             lock (_saveLock)
             {
-                var json = JsonSerializer.Serialize(
-                    DownloadData,
-                    new JsonSerializerOptions
-                    {
-                        WriteIndented = true
-                    });
-
-                File.WriteAllText(_downloaderFile, JsonSerializer.Serialize(DownloadData));
+                _jsonFileManager.Save(this);
             }
         }
 
@@ -108,7 +84,7 @@ namespace VideoStreamingDownloader.Common.Downloads
 
                 List<Task> workers = new List<Task>();
 
-                for (int i = 0; i < Program.UserSettings.SimultaneousDownloads; i++)
+                for (int i = 0; i < Program.User.Settings.SimultaneousDownloads; i++)
                 {
                     workers.Add(Download(DownloadCancellationTokenSource.Token));
                 }
@@ -144,6 +120,8 @@ namespace VideoStreamingDownloader.Common.Downloads
             {
                 item.ErrorMessage = ex.Message;
                 item.State = Item.States.Error;
+                downloader.Status.AddError(ex.Message);
+                FailedDownloads.Add(downloader);
             }
             finally
             {

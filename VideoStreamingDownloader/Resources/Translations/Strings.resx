@@ -234,4 +234,22 @@
   <data name="Select_All" xml:space="preserve">
     <value>Select all</value>
   </data>
+  <data name="ita" xml:space="preserve">
+    <value>Italian</value>
+  </data>
+  <data name="deu" xml:space="preserve">
+    <value>German</value>
+  </data>
+  <data name="por" xml:space="preserve">
+    <value>Portuguese</value>
+  </data>
+  <data name="AddTxtDescription" xml:space="preserve">
+    <value>Add txt description</value>
+  </data>
+  <data name="User" xml:space="preserve">
+    <value>User</value>
+  </data>
+  <data name="Password" xml:space="preserve">
+    <value>Password</value>
+  </data>
 </root>

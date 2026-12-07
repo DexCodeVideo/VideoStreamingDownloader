@@ -133,7 +133,7 @@ namespace VideoStreamingDownloader.RTVE
 
         private bool GetDownloadPath()
         {
-            folderBrowserDialog1.SelectedPath = Program.UserSettings.DefaultDownloadPath;
+            folderBrowserDialog1.SelectedPath = Program.User.Settings.DefaultDownloadPath;
             return folderBrowserDialog1.ShowDialog() == DialogResult.OK;
         }
 

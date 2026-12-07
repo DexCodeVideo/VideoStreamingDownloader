@@ -20,7 +20,9 @@ namespace VideoStreamingDownloader._3CAT.DTOs.Response
     {
         public string Titol { get; set; }
         public string Titol_complet { get; set; }
+        public string Descripcio { get; set; }
         public int Id { get; set; }
+        public int Programa_id { get; set; }
         public Durada Durada { get; set; }
     }
 

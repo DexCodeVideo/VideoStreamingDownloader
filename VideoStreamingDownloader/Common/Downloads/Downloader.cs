@@ -11,11 +11,13 @@ namespace VideoStreamingDownloader.Common.Downloads
         internal Status Status { get; private set; }
         internal abstract Task Download();
         internal string FileId { get; private set; }
+        protected Common.Utils.Http Http { get; private set; }
 
         protected Downloader(int maxStatusValue, string fileId)
         {
             Status = new Status(maxStatusValue);
             FileId = fileId;
+            Http = new Common.Utils.Http();
         }
 
         protected async Task<string> DownloadParts(Urls Urls, string folder, bool showProgress = true)
@@ -26,10 +28,10 @@ namespace VideoStreamingDownloader.Common.Downloads
 
             using (var file = File.Create($"{folder}\\{Guid.NewGuid()}.mp4", 4 * 1024, FileOptions.WriteThrough))
             {
-                var init = await HttpUtils.GetRequestByteArrayResponse(Urls.InitUrl);
+                var init = await Http.Get(Urls.InitUrl).ExecuteAsByteArrayAsync();
                 file.Write(init, 0, init.Length);
 
-                var dataPart = await HttpUtils.GetRequestByteArrayResponse(string.Format(Urls.DataUrl, segmentCount));
+                var dataPart = await Http.Get(string.Format(Urls.DataUrl, segmentCount)).ExecuteAsByteArrayAsync();
 
                 while (dataPart != null)
                 {
@@ -37,7 +39,7 @@ namespace VideoStreamingDownloader.Common.Downloads
                     segmentCount++;
                     if (showProgress)
                         Status.SetProgressValue(segmentCount);
-                    dataPart = await HttpUtils.GetRequestByteArrayResponse(string.Format(Urls.DataUrl, segmentCount));
+                    dataPart = await Http.Get(string.Format(Urls.DataUrl, segmentCount)).ExecuteAsByteArrayAsync();
                 }
 
                 return file.Name;

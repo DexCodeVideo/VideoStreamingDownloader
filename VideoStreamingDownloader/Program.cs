@@ -4,6 +4,7 @@ using System.IO;
 using System.Windows.Forms;
 using VideoStreamingDownloader.Common.Downloads;
 using VideoStreamingDownloader.Common.Logger;
+using VideoStreamingDownloader.Common.User;
 
 namespace VideoStreamingDownloader
 {
@@ -12,7 +13,7 @@ namespace VideoStreamingDownloader
         internal static string ResourcesDirectory = Path.Combine(AppContext.BaseDirectory, "Resources");
         internal static string UserDataDirectory = Path.Combine(AppContext.BaseDirectory, "UserData");
 
-        internal static UserSettings UserSettings { get; private set; }
+        internal static User User { get; private set; }
         internal static Manager DownloadManager { get; private set; }
         internal static LoggerService LoggerService { get; private set; }
 
@@ -31,10 +32,9 @@ namespace VideoStreamingDownloader
             LoggerService = new LoggerService();
             LoggerService.LogInformation("Loading app");
 
-            Directory.CreateDirectory(UserDataDirectory);
-            UserSettings = UserSettings.Get();
+            User = new User();
             DownloadManager = Manager.Get();
-            SetLanguage(UserSettings.Language);
+            SetLanguage(User.Settings.Language);
 
             LoggerService.LogInformation("App started");
             Application.EnableVisualStyles();

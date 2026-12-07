@@ -121,7 +121,7 @@ namespace VideoStreamingDownloader
 
         private void preferenciesToolStripMenuItem_Click(object sender, EventArgs e)
         {
-            new UserSettingsForm().ShowDialog();
+            new Common.User.SettingsForm().ShowDialog();
         }
 
         private void DownloaderViewerToolStripMenuItem_Click(object sender, EventArgs e)

@@ -26,5 +26,10 @@
         {
             Message = message;
         }
+
+        internal void AddError(string error)
+        {
+            Message += $" - {error}";
+        }
     }
 }

@@ -8,7 +8,6 @@ using System.Web;
 using System.Xml.Linq;
 using VideoStreamingDownloader._3CAT.DTOs.Response;
 using VideoStreamingDownloader._3CAT.Media;
-using VideoStreamingDownloader.Common;
 
 namespace VideoStreamingDownloader._3CAT
 {
@@ -22,10 +21,14 @@ namespace VideoStreamingDownloader._3CAT
 
         internal int _id;
         private int _mediaType = MediaTypeCodes.None;
+        private Common.Utils.Http _http;
 
-        internal _3CATService() { }
+        internal _3CATService()
+        {
+            _http = new Common.Utils.Http();
+        }
 
-        internal _3CATService(int id)
+        internal _3CATService(int id) : this()
         {
             _id = id;
             _mediaType = MediaTypeCodes.Single;
@@ -71,19 +74,10 @@ namespace VideoStreamingDownloader._3CAT
 
         private async Task ValidateEpisode(int episodeCode)
         {
-            using (HttpClient client = new HttpClient())
-            {
-                var videoTask = client.GetAsync(string.Format(BaseVideoInfoUrl, episodeCode));
-                var audioTask = client.GetAsync(string.Format(BaseAudioInfoUrl, episodeCode));
+            var response = await GetSingleMediaResponse(episodeCode);
 
-                await Task.WhenAll(videoTask, audioTask);
-
-                var videoResponse = await videoTask;
-                var audioResponse = await audioTask;
-
-                if (!videoResponse.IsSuccessStatusCode && !audioResponse.IsSuccessStatusCode)
-                    throw new Exception("Episode not found");
-            }
+            if (response?.Informacio == null)
+                throw new Exception("Episode not found");
         }
 
         private async Task<int> GetProgramId(string url)
@@ -98,27 +92,55 @@ namespace VideoStreamingDownloader._3CAT
                 var content = await res.Content.ReadAsStringAsync();
                 var match = Regex.Match(content, "\"programaId\":([0-9]*)");
 
-                if (!match.Success)
-                    throw new Exception("ProgramId not found");
+                if (match.Success)
+                    return int.Parse(match.Groups[1].Value);
 
-                return int.Parse(match.Groups[1].Value);
+                string programId = TryGetDataIdInt(content);
+
+                if (!string.IsNullOrEmpty(programId))
+                    return (await GetSingleMediaResponse(int.Parse(programId))).Informacio.Programa_id;
+
+                throw new Exception("ProgramId not found");
             }
         }
+
+        private string TryGetDataIdInt(string html)
+        {
+            // Find the parent div
+            var parentMatch = Regex.Match(
+                html,
+                @"<div\b[^>]*class\s*=\s*[""'][^""']*\bF-mediaPrincipal\b[^""']*[""'][^>]*>(.*?)</div>",
+                RegexOptions.IgnoreCase | RegexOptions.Singleline
+            );
+
+            if (!parentMatch.Success)
+                return null;
+
+            // Find data-idint inside the parent
+            var idMatch = Regex.Match(
+                parentMatch.Groups[1].Value,
+                @"<div\b[^>]*\bdata-idint\s*=\s*[""']([^""']+)[""'][^>]*>",
+                RegexOptions.IgnoreCase
+            );
+
+            return idMatch.Success ? idMatch.Groups[1].Value : null;
+        }
+
 
         private async Task<SingleMediaResponse> GetSingleMediaResponse(int episodeCode)
         {
             string videoUrl = string.Format(BaseVideoInfoUrl, episodeCode);
             string audioUrl = string.Format(BaseAudioInfoUrl, episodeCode);
 
-            var videoTask = HttpUtils.GetRequestDeserializedResponse<SingleMediaResponse>(videoUrl);
-            var audioTask = HttpUtils.GetRequestDeserializedResponse<SingleAudioMediaResponse>(audioUrl);
+            var videoTask = TryGetResponse<SingleMediaResponse>(videoUrl);
+            var audioTask = TryGetResponse<SingleAudioMediaResponse>(audioUrl);
 
             await Task.WhenAll(videoTask, audioTask);
 
             var videoResponse = await videoTask;
             var audioResponse = await audioTask;
 
-            if (videoResponse.Informacio is null)
+            if (audioResponse?.Informacio != null)
             {
                 return new SingleMediaResponse()
                 {
@@ -130,6 +152,19 @@ namespace VideoStreamingDownloader._3CAT
             else
             {
                 return videoResponse;
+            }
+        }
+
+        private async Task<T> TryGetResponse<T>(string url)
+        {
+            try
+            {
+                return await _http.Get(url).DeserializeAsync<T>();
+            }
+            catch (Exception ex)
+            {
+                Program.LoggerService.LogWarning(ex.Message);
+                return default(T);
             }
         }
 
@@ -170,7 +205,7 @@ namespace VideoStreamingDownloader._3CAT
 
             if (!string.IsNullOrEmpty(mpdLink))
             {
-                string mpdFile = await HttpUtils.GetRequestStringResponse(mpdLink);
+                string mpdFile = await _http.Get(mpdLink).ExecuteAsStringAsync();
                 string domainUrl = mpdLink.Replace("stream.mpd", "");
 
                 XDocument doc = XDocument.Parse(mpdFile);
@@ -200,8 +235,8 @@ namespace VideoStreamingDownloader._3CAT
             UriBuilder episodesUriBuilder = BuildProgramQuery(QueryEpisodeListFormat, programId);
             UriBuilder audiosUriBuilder = BuildProgramQuery(QueryAudioListFormat, programId);
 
-            var episodesTask = HttpUtils.GetRequestDeserializedResponse<MultipleMediaResponse>(episodesUriBuilder.ToString());
-            var audiosTask = HttpUtils.GetRequestDeserializedResponse<MultipleMediaResponse>(audiosUriBuilder.ToString());
+            var episodesTask = _http.Get(episodesUriBuilder.ToString()).DeserializeAsync<MultipleMediaResponse>();
+            var audiosTask = _http.Get(audiosUriBuilder.ToString()).DeserializeAsync<MultipleMediaResponse>();
 
             await Task.WhenAll(episodesTask, audiosTask);
 
